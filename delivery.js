@@ -26,22 +26,9 @@ const complex = document.querySelector('#complex');
 const zone = document.querySelector('#zone');
 const zoneField = document.querySelector('#zone-field');
 const deliveryField = document.querySelector('#delivery-field');
-const deliveryDate = document.querySelector('#delivery-date');
+const deliveryDay = document.querySelector('#delivery-day');
 const deliveryNote = document.querySelector('#delivery-note');
 let selectedZone = '';
-function upcomingDates(days, now = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-US', {timeZone:'Asia/Almaty',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(now);
-  const part = key => Number(parts.find(p => p.type === key).value);
-  const base = new Date(Date.UTC(part('year'),part('month')-1,part('day')));
-  const results = [];
-  for(let offset=1; offset<=7; offset++) {
-    const date = new Date(base.getTime() + offset*86400000);
-    if(days.includes(date.getUTCDay())) {
-      results.push({value:date.toISOString().slice(0,10),label:new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(date)});
-    }
-  }
-  return results;
-}
 function updateDelivery() {
   const name = complex.value;
   const mapped = locationZones[name];
@@ -53,21 +40,20 @@ function updateDelivery() {
   selectedZone = mapped || (needsChoice ? zone.value : '');
   const days = schedules[selectedZone];
   deliveryField.hidden = !days;
-  deliveryDate.disabled = !days;
-  deliveryDate.replaceChildren(new Option('Выберите дату', ''));
+  deliveryDay.disabled = !days;
+  deliveryDay.replaceChildren(new Option('Выберите день недели', ''));
   if(!days) return;
-  const dates = upcomingDates(days);
-  dates.forEach(d => deliveryDate.add(new Option(d.label,d.value)));
-  deliveryNote.textContent = `Дни доставки: ${names[days[0]]} и ${names[days[1]]}. Точную дату подтвердим в WhatsApp.`;
+  days.forEach(day => { const name = names[day]; deliveryDay.add(new Option(name[0].toUpperCase() + name.slice(1), name)); });
+  deliveryNote.textContent = `Дни доставки: ${names[days[0]]} и ${names[days[1]]}. Детали доставки подтвердим в WhatsApp.`;
 }
 complex.addEventListener('change',updateDelivery);
 zone.addEventListener('change',updateDelivery);
 form.addEventListener('submit',e=>{
   e.preventDefault();
-  if(!selectedZone || !deliveryDate.value) { deliveryDate.focus(); return; }
+  if(!selectedZone || !deliveryDay.value) { deliveryDay.focus(); return; }
   const data=new FormData(form);
-  const deliveryText = deliveryDate.selectedOptions[0].textContent;
-  const text=['Здравствуйте! Хочу сделать заказ в «Воробьёвы куры».',`Имя: ${data.get('name')}`,`Телефон: ${data.get('phone')}`,`ЖК или район: ${data.get('complex')}`,`Направление доставки: ${zoneLabels[selectedZone]}`,`Желаемый день доставки: ${deliveryText} (${deliveryDate.value}), требуется подтверждение`,`Адрес: ${data.get('address')}`,`Заказ: ${data.get('product')}`,`Количество тушек: ${data.get('quantity')}`,'Цена: 2500 ₸/кг; тушка 2–3 кг',data.get('comment')?`Комментарий: ${data.get('comment')}`:''].filter(Boolean).join('\n');
+  const deliveryText = deliveryDay.selectedOptions[0].textContent;
+  const text=['Здравствуйте! Хочу сделать заказ в «Воробьёвы куры».',`Имя: ${data.get('name')}`,`Телефон: ${data.get('phone')}`,`ЖК или район: ${data.get('complex')}`,`Направление доставки: ${zoneLabels[selectedZone]}`,`Желаемый день доставки: ${deliveryText}, требуется подтверждение`,`Адрес: ${data.get('address')}`,`Заказ: ${data.get('product')}`,`Количество тушек: ${data.get('quantity')}`,'Цена: 2500 ₸/кг; тушка 2–3 кг',data.get('comment')?`Комментарий: ${data.get('comment')}`:''].filter(Boolean).join('\n');
   window.location.href='https://wa.me/77771867725?text='+encodeURIComponent(text);
 });
 updateDelivery();
