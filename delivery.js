@@ -58,7 +58,7 @@ function updateDelivery() {
   if(!days) return;
   const dates = upcomingDates(days);
   dates.forEach(d => deliveryDate.add(new Option(d.label,d.value)));
-  deliveryNote.textContent = `Предварительные дни: ${names[days[0]]} и ${names[days[1]]}. Точную дату подтвердим в WhatsApp.`;
+  deliveryNote.textContent = `Дни доставки: ${names[days[0]]} и ${names[days[1]]}. Точную дату подтвердим в WhatsApp.`;
 }
 complex.addEventListener('change',updateDelivery);
 zone.addEventListener('change',updateDelivery);
